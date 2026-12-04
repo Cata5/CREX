@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ro">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arhitectura tehnică AgentPass</title>
+<style>
+  :root { color-scheme: light; --ink: #172a3a; --muted: #456071; --line: #cbd9df; --accent: #006662; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f3f7f8; color: var(--ink); font: 16px/1.6 "Segoe UI", sans-serif; }
+  main { width: min(1050px, 100% - 32px); margin: 36px auto 64px; }
+  header { padding: clamp(20px, 5vw, 48px); background: #153341; color: #fff; border-radius: 12px; }
+  h1 { margin: 0 0 10px; font-size: clamp(28px, 5vw, 44px); line-height: 1.15; }
+  h2 { margin: 0 0 12px; font-size: 23px; line-height: 1.25; }
+  p { margin: 0 0 10px; }
+  p:last-child { margin-bottom: 0; }
+  section { margin-top: 20px; padding: clamp(16px, 3vw, 30px); background: white; border: 1px solid var(--line); border-radius: 12px; }
+  .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; padding: 0; margin: 15px 0; list-style: none; }
+  .flow li { position: relative; padding: 12px; background: #eaf5f3; border: 1px solid #bddcd6; border-radius: 8px; }
+  .flow li + li::before { content: "→"; position: absolute; left: -19px; color: var(--accent); }
+  .flow strong { display: block; }
+  .table { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  caption { text-align: left; color: var(--muted); padding-bottom: 6px; }
+  th, td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  thead th { background: #eaf5f3; }
+  tbody tr:last-child > * { border-bottom: 0; }
+  code { font-size: .9em; overflow-wrap: anywhere; }
+  a { color: var(--accent); text-underline-offset: .15em; }
+  ul { margin: 8px 0 0; padding-left: 22px; }
+  li + li { margin-top: 4px; }
+  .flow li + li { margin-top: 0; }
+  @media (max-width: 700px) {
+    main { margin-top: 16px; }
+    .flow { grid-template-columns: 1fr; }
+    .flow li + li::before { content: "↓"; top: -23px; left: 12px; }
+  }
+  @media print {
+    body, header { background: #fff; color: #172a3a; }
+    main { width: auto; margin: 0; }
+    header { padding: 0 0 12px; }
+    section { padding: 12px; }
+    tr, .flow { break-inside: avoid; }
+  }
+</style>
+<main>
+  <header>
+    <h1>Arhitectura tehnică AgentPass</h1>
+    <p>AgentPass separă observarea unei interfețe de clasificarea sarcinii, execuția expertului și verificarea rezultatului. LFM3‑VL rulează local prin Unsloth Studio. Playwright gestionează browserul în demo-urile web.</p>
+  </header>
+
+  <section>
+    <h2>Fluxul prin orchestrator</h2>
+    <ol class="flow">
+      <li><strong>Observație</strong>Adaptorul furnizează text, captură sau metadate DOM.</li>
+      <li><strong>Clasificare</strong><code>route()</code> invocă LFM cu promptul comun și întoarce un <code>Route</code>.</li>
+      <li><strong>Execuție</strong><code>solve()</code> alege funcția din registru și produce o <code>Decision</code>.</li>
+      <li><strong>Verificare</strong>Demo-ul interpretează rezultatul paginii sau îl compară cu eticheta locală.</li>
+    </ol>
+    <p><code>Route</code> conține categoria, expertul, încrederea, explicația și latența. Pentru inspecția widgeturilor poate conține și o descriere vizuală. <code>Decision</code> păstrează ruta și include predicția sau o eroare.</p>
+    <p>Registrul stabilește expertul pentru categoria returnată. În <code>solve()</code>, prezența imaginii schimbă o rută <code>text_question</code> în <code>ocr_text</code>, iar lipsa imaginii schimbă <code>ocr_text</code> în <code>text_question</code>. De aceea, categoria din jurnalul final poate diferi de răspunsul brut al modelului. <a href="../captcha_orchestrator.py">Orchestratorul Python</a></p>
+  </section>
+
+  <section>
+    <h2>Componente și procese</h2>
+    <div class="table">
+      <table>
+        <thead><tr><th scope="col">Componentă</th><th scope="col">Responsabilitate</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Demo-uri și adaptoare</th><td>Scripturile pornesc Chromium sau încarcă imagini locale, colectează intrarea și înregistrează rezultatul.</td></tr>
+          <tr><th scope="row">Clientul LFM</th><td><code>backend.py</code> trimite promptul și imaginea opțională către Unsloth Studio pe loopback. Modul <i>thinking</i> se configurează la apel. <a href="../backend.py">Clientul HTTP</a></td></tr>
+          <tr><th scope="row">Workerul OCR</th><td>PaddleOCR rulează pe CPU într-un proces Python 3.11 separat. Procesul principal comunică prin JSON Lines și poate combina rezultatele pentru mai multe variante ale aceleiași imagini. <a href="../ocr_expert.py">Expertul OCR</a> · <a href="../ocr_bridge.py">Workerul</a></td></tr>
+          <tr><th scope="row">Detecția vizuală</th><td>Experții vizuali pot folosi detectorul YOLO partajat, încărcat la prima utilizare. Modelul LFM rulează în serviciul separat. <a href="../expert_models.py">Încărcarea modelelor</a></td></tr>
+          <tr><th scope="row">Jurnale și măsurători</th><td>Mai multe demo-uri salvează capturi, rezultate pe rundă și sumare în <code>runs/</code>. Latența de clasificare și cea de predicție sunt măsurate separat. <a href="../demo/summary.py">Agregarea rezultatelor</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Traseele implementate în demo-uri</h2>
+    <div class="table">
+      <table>
+        <thead><tr><th scope="col">Demo</th><th scope="col">Clasificare și execuție</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Text CAPTCHA</th><td>Text extras din pagină → <code>route()</code> cu thinking → <code>solve()</code> → expertul <code>direct_text</code> apelează LFM pentru răspuns. <a href="../demo/demo_text_captcha.py">Script</a></td></tr>
+          <tr><th scope="row">Normal CAPTCHA</th><td>Instrucțiune și imagine → <code>solve()</code> → clasificare și expertul ales. Expertul OCR primește imaginea. <a href="../demo/demo_ocr_captcha.py">Script</a></td></tr>
+          <tr><th scope="row">MTCaptcha</th><td>Imagine brută → <code>route()</code> cu thinking → preprocesare și apel OCR numai pentru ruta <code>ocr</code>. <a href="../demo/mtcaptcha_demo.py">Script</a></td></tr>
+          <tr><th scope="row">RotateCaptcha</th><td>Imagine și instrucțiune → <code>solve()</code>. Demo-ul poate calcula separat o estimare vizuală suplimentară. <a href="../demo/rotatecaptcha_demo.py">Script</a></td></tr>
+          <tr><th scope="row">ClickCaptcha și Click sintetic</th><td>ClickCaptcha apelează <code>click_visual</code> direct. Benchmarkul sintetic apelează direct <code>ClickExpert</code> și compară predicția cu etichetele. <a href="../demo/clickcaptcha_demo.py">ClickCaptcha</a> · <a href="../demo/click_demo.py">Benchmark</a></td></tr>
+          <tr><th scope="row">Turnstile și reCAPTCHA v2</th><td>Inspecție DOM și, după caz, captură clasificată cu LFM. Demo-ul v2 cere captura când poate măsura widgetul. Rezultatul descrie starea observată. <a href="../demo/turnstile_demo.py">Turnstile</a> · <a href="../demo/recaptcha_v2_demo.py">reCAPTCHA v2</a></td></tr>
+          <tr><th scope="row">reCAPTCHA v3</th><td>Captură → <code>route()</code> cu thinking → categorie și eticheta observată. Pe pagina publică de test, Playwright execută apăsarea butonului permis după confirmare. <a href="../demo/recaptcha_v3_demo.py">Script</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Acoperire și limite</h2>
+    <ul>
+      <li><code>direct_text</code>, <code>ocr</code>, <code>rotate</code> și <code>click</code> au implementări. Expertul <code>click</code> returnează puncte numai în scenarii marcate drept controlate.</li>
+      <li><code>cellnet</code>, <code>yolo26n</code> și <code>alignnet</code> figurează ca rute indisponibile în registrul <code>solve()</code>. YOLO este folosit și de experții vizuali printr-un traseu separat de ruta <code>yolo26n</code>.</li>
+      <li>Checkpointul CellNet testat individual clasifică tipul grilei. Selectarea obiectelor sau a celulelor necesită o predicție suplimentară.</li>
+      <li>Evaluarea Neal.fun a măsurat clasificarea pe capturi pentru nivelurile 1–5 și pe descrieri pentru nivelurile 6–48. Verificarea completării nivelurilor rămâne deschisă.</li>
+    </ul>
+  </section>
+</main>
+</html>

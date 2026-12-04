@@ -5,8 +5,8 @@ with the pretrained OCR expert, type the text into the widget and submit the for
 
     .venv\Scripts\python.exe demo\mtcaptcha_demo.py
 
-The adapter only observes the widget (state, metadata, challenge image); routing and
-inference stay in `captcha_orchestrator` and `ocr_expert`. Scope is limited to
+The adapter captures the widget. LFM classifies the raw challenge image before
+OCR preprocessing, and the demo proceeds only if LFM selects OCR. Scope is limited to
 https://2captcha.com/demo/mtcaptcha, the vendor public test page: the adapter never
 touches a live MTCaptcha challenge on any other site.
 """
@@ -25,7 +25,7 @@ if str(ROOT) not in sys.path:
 
 from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
-from captcha_orchestrator import Decision, solve
+from captcha_orchestrator import Decision, route, solve
 from demo.summary import summarize
 from image_preprocessing import ocr_variants
 from mtcaptcha_adapter import MtcaptchaAdapter, MtcaptchaError
@@ -72,10 +72,18 @@ def run(rounds: int = 1, headed: bool = True, hold_seconds: float = 4.0) -> dict
                         )
                     (directory / f"{index:02d}_challenge.png").write_bytes(widget.image_png)
 
-                    variants = ocr_variants(widget.image_png)
-                    primary = variants[0][1]
-                    extras = [payload for _, payload in variants[1:]]
-                    decision: Decision = solve(widget.instruction, primary, extras)
+                    routed = route(image_png=widget.image_png, thinking=True)
+                    if routed.expert != "ocr":
+                        decision = Decision(
+                            routed, None,
+                            f"LFM selected {routed.expert!r}; this demo accepts OCR only. "
+                            f"{routed.reason}",
+                        )
+                    else:
+                        variants = ocr_variants(widget.image_png)
+                        primary = variants[0][1]
+                        extras = [payload for _, payload in variants[1:]]
+                        decision = solve("", primary, extras, routed=routed)
                     if decision.prediction is None:
                         error = decision.error
                     else:
@@ -101,7 +109,8 @@ def run(rounds: int = 1, headed: bool = True, hold_seconds: float = 4.0) -> dict
                     "challenge_type": widget.metadata.get("challenge_type") if widget else None,
                     "widget_size": widget.metadata.get("widget_size") if widget else None,
                     "image_id": widget.image_id if widget else None,
-                    "instruction": widget.instruction if widget else None,
+                    "instruction": None,
+                    "router_input": "image_only" if decision else None,
                     "category": decision.route.category if decision else None,
                     "expert": decision.route.expert if decision else None,
                     "route_confidence": decision.route.confidence if decision else None,
@@ -120,7 +129,7 @@ def run(rounds: int = 1, headed: bool = True, hold_seconds: float = 4.0) -> dict
                     handle.write(json.dumps(record, ensure_ascii=False) + "\n")
 
                 detail = record["prediction"] if record["prediction"] is not None else record["error"]
-                print(f"[{index + 1}/{rounds}] {record['category']} -> {record['expert']} "
+                print(f"[{index + 1}/{rounds}] LFM: {record['category']} -> {record['expert']} "
                       f"| state={record['state']} sitekey={record['sitekey']} "
                       f"=> {detail!r} | {outcome}")
 

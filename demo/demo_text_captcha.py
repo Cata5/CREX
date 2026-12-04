@@ -28,7 +28,7 @@ if str(ROOT) not in sys.path:
 
 from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
-from captcha_orchestrator import Decision, solve
+from captcha_orchestrator import Decision, route, solve
 from demo.summary import summarize
 DEMO_URL = "https://2captcha.com/demo/text"
 ALLOWED_HOST = "2captcha.com"
@@ -165,7 +165,8 @@ def run(rounds: int = 1, headed: bool = True, hold_seconds: float = 4.0) -> dict
                     challenge = demo.challenge(f"{index:02d}_challenge.png")
                     
                     
-                    decision: Decision = solve(challenge.instruction)
+                    routed = route(challenge.instruction, thinking=True)
+                    decision: Decision = solve(challenge.instruction, routed=routed)
                     if decision.prediction is None:
                         error = decision.error
                     else:
