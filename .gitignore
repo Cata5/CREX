@@ -20,7 +20,7 @@ yolo/yolo_formatted_smoke/
 yolo/runs/
 datasets/
 
-*.pt
+
 *.pth
 *.onnx
 *.engine
