@@ -1,0 +1,221 @@
+"""Drive a real pointer onto mock controls and prove where it landed.
+
+Why this module exists
+----------------------
+The project already drives Chromium through Playwright for the 2Captcha demos, but
+those adapters click through the DOM (locator.click()), which teleports the mouse
+and never exercises viewport-relative geometry. This module adds the missing layer
+for *mock* interaction targets: it resolves the live box, converts it to viewport and
+screen coordinates, walks the pointer there in configurable steps, clicks, and reads
+the resulting state back.
+
+It is deliberately scoped to local fixtures. Nothing here talks to a live
+Cloudflare Turnstile or any other third-party challenge: the caller supplies a
+local page (see tests/mock_checkbox.html).
+
+Reused project components
+--------------------------
+* Browser Controller - the caller owns sync_playwright and the browser context
+  (exactly as demo_text_captcha does); this module only drives page.mouse.
+* DOM Inspector - :meth:`PointerController.resolve` reads getBoundingClientRect
+  through Playwright Locators, chains nested-frame offsets, and hit-tests with
+  document.elementFromPoint.
+* Accessibility Inspector - targets are addressed by role and accessible name
+  (:func:`find_target`, :func:`checkbox_target`), and :func:`describe_element`
+  records the ARIA metadata in every observation.
+* State Manager - before/after state is sampled through :func:`read_state`; a click
+  only counts as verified when the expected transition is observed.
+* Unified output schema - :class:`PointerObservation` is one flat, JSON-safe record
+  per interaction (target, viewport, coordinates, path, timings, outcome).
+* Logging - :func:`append_observation` writes JSONL, matching the existing
+  runs/<slug>/<run>/ layout that demo_text_captcha already produces.
+
+Coordinate model
+----------------
+Three spaces are recorded for every click because they are easy to conflate:
+
+* client - CSS pixels inside the layout viewport, which is what the Playwright
+  mouse API and document.elementFromPoint both consume.
+* screen - CSS pixels on the OS screen, i.e. what a desktop automation layer
+  (pyautogui, AHK) would need: screenX + clientX / zoom. Browser zoom changes
+  this mapping, and window position changes screenX/screenY.
+* device - physical pixels: clientX * devicePixelRatio, recorded for reporting
+  only; input is dispatched in CSS pixels.
+
+Assumption: window.screenX/screenY report the viewport origin in CSS pixels
+(Chromium does). If a host reports the window origin instead, screen_point is
+off by the browser chrome height; client coordinates stay correct and are the
+ones actually dispatched.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+import json
+import math
+from pathlib import Path
+from random import Random
+import time
+from typing import Any, Callable, Sequence
+
+from playwright.sync_api import Error as PlaywrightError, Frame, Locator, Page
+
+
+DEFAULT_MOVE_STEPS = 24
+DEFAULT_MOVE_DURATION_MS = 420.0
+DEFAULT_CLICK_HOLD_MS = 45.0
+DEFAULT_SETTLE_INTERVAL_MS = 40.0
+DEFAULT_SETTLE_ATTEMPTS = 6
+DEFAULT_VERIFY_TIMEOUT_MS = 1500.0
+DEFAULT_TOLERANCE_PX = 1.5
+DEFAULT_BOX_TOLERANCE_PX = 0.5
+DEFAULT_CURVE_RATIO = 0.18
+DEFAULT_JITTER = 0.12
+MAX_MOVE_STEPS = 512
+MAX_MOVE_DURATION_MS = 15000.0
+MAX_CLICK_POINTS = 8
+
+
+class PointerError(RuntimeError):
+    """Base class for pointer interactions that could not be performed safely."""
+
+
+class TargetNotVisible(PointerError):
+    """The target has no layout box, is detached, or reported zero size."""
+
+
+class TargetOutsideViewport(PointerError):
+    """The target centre is not inside the visible viewport even after scrolling."""
+
+
+class TargetOccluded(PointerError):
+    """Another element is painted on top of the target centre."""
+
+
+# --------------------------------------------------------------------------- schema
+
+
+def _json_safe(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    return value
+
+
+@dataclass(frozen=True)
+class ViewportMetrics:
+    """One snapshot of the layout viewport, the visual viewport and the window."""
+
+    inner_width: float
+    inner_height: float
+    visual_width: float
+    visual_height: float
+    zoom: float
+    visual_offset_left: float
+    visual_offset_top: float
+    scroll_x: float
+    scroll_y: float
+    device_pixel_ratio: float
+    screen_x: float
+    screen_y: float
+    outer_width: float
+    outer_height: float
+
+    @property
+    def visible_rect(self) -> tuple[float, float, float, float]:
+        """Client rectangle the user can actually see (left, top, right, bottom)."""
+        left = self.visual_offset_left
+        top = self.visual_offset_top
+        return left, top, left + self.visual_width, top + self.visual_height
+
+    def as_dict(self) -> dict:
+        return _json_safe(asdict(self))
+
+
+@dataclass(frozen=True)
+class TargetGeometry:
+    """A resolved target box, expressed in viewport and screen coordinates."""
+
+    box: tuple[float, float, float, float]
+    center: tuple[float, float]
+    screen_center: tuple[float, float]
+    device_center: tuple[float, float]
+    frame_offset: tuple[float, float]
+    margins: tuple[float, float, float, float]
+    inside_viewport: bool
+    occluded: bool
+    topmost: str | None
+    zoom: float
+    device_pixel_ratio: float
+
+    def as_dict(self) -> dict:
+        return _json_safe(asdict(self))
+
+
+@dataclass(frozen=True)
+class MovementPlan:
+    """A precomputed pointer path from start to exactly end."""
+
+    start: tuple[float, float]
+    end: tuple[float, float]
+    points: tuple[tuple[float, float], ...]
+    duration_ms: float
+    distance: float
+    path_length: float
+    control: tuple[float, float] | None
+    seed: int | None
+
+    @property
+    def steps(self) -> int:
+        return len(self.points)
+
+    @property
+    def max_step_distance(self) -> float:
+        return max(
+            (math.dist(first, second) for first, second in zip(self.points, self.points[1:])),
+            default=0.0,
+        )
+
+    def as_dict(self) -> dict:
+        payload = asdict(self)
+        payload["points"] = [[round(x, 2), round(y, 2)] for x, y in self.points]
+        payload["steps"] = self.steps
+        payload["max_step_distance"] = round(self.max_step_distance, 3)
+        payload["path_length"] = round(self.path_length, 3)
+        payload["distance"] = round(self.distance, 3)
+        return _json_safe(payload)
+
+
+@dataclass
+class PointerObservation:
+    """Unified, JSON-safe record for one pointer interaction."""
+
+    target: dict = field(default_factory=dict)
+    viewport: dict = field(default_factory=dict)
+    expected_state: str | None = None
+    before_state: str | None = None
+    after_state: str | None = None
+    changed: bool = False
+    verified: bool = False
+    failure: str | None = None
+    geometry: dict | None = None
+    click_point: tuple[float, float] | None = None
+    screen_point: tuple[float, float] | None = None
+    device_point: tuple[float, float] | None = None
+    hit_test: dict | None = None
+    probe: dict | None = None
+    plan: dict | None = None
+    move_ms: float | None = None
+    click_ms: float | None = None
+    verify_ms: float | None = None
+    latency_ms: float | None = None
+    attempts: int = 0
+
+    def as_dict(self) -> dict:
+        return _json_safe(asdict(self))
+

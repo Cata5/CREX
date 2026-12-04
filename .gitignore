@@ -1,0 +1,55 @@
+# Virtual environments & Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Datasets & large archives (do not commit ~198k images / 4.88 GB zip)
+hackathon_dataset.zip
+*.zip
+*.tar
+*.tar.gz
+*.7z
+/*/dataset/
+yolo/yolo_formatted/
+yolo/yolo_formatted_smoke/
+yolo/runs/
+datasets/
+
+# Model weights, checkpoints & exports
+*.pt
+*.pth
+*.onnx
+*.engine
+*.safetensors
+*.ckpt
+checkpoints/
+weights/
+
+# Training runs, logs & evaluation outputs
+runs/
+logs/
+wandb/
+mlruns/
+*.jsonl
+
+# Environment & secrets
+.env
+.env.*
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# OCR engine worker environment
+.venv-ocr/
+

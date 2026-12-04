@@ -1,0 +1,68 @@
+{
+  "absent": {
+    "iframe": false,
+    "has_main": false,
+    "image_src": null,
+    "input_visible": false,
+    "token": null,
+    "error_visible": false,
+    "error_text": null,
+    "feedback": null,
+    "src": null
+  },
+  "loading": {
+    "iframe": true,
+    "has_main": true,
+    "image_src": null,
+    "input_visible": false,
+    "token": "",
+    "error_visible": false,
+    "error_text": null,
+    "feedback": "loading new captcha.",
+    "src": null
+  },
+  "challenge": {
+    "iframe": true,
+    "has_main": true,
+    "image_src": "data:image/gif;base64,R0lGODlhXgFkAPcAAAAA",
+    "input_visible": true,
+    "token": "",
+    "error_visible": false,
+    "error_text": null,
+    "feedback": null,
+    "src": null
+  },
+  "verified": {
+    "iframe": true,
+    "has_main": true,
+    "image_src": "data:image/gif;base64,AAAA",
+    "input_visible": true,
+    "token": "verified-token-value",
+    "error_visible": false,
+    "error_text": null,
+    "feedback": null,
+    "src": null
+  },
+  "error": {
+    "iframe": true,
+    "has_main": true,
+    "image_src": null,
+    "input_visible": false,
+    "token": "",
+    "error_visible": true,
+    "error_text": "Failed to reach web service, Please check your internet connection and try again",
+    "feedback": "Failed to reach web service",
+    "src": null
+  },
+  "hidden_error": {
+    "iframe": true,
+    "has_main": true,
+    "image_src": "data:image/gif;base64,AAAA",
+    "input_visible": true,
+    "token": "",
+    "error_visible": false,
+    "error_text": "Failed to reach web service",
+    "feedback": null,
+    "src": null
+  }
+}

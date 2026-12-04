@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="agentpass-local-demo" content="enabled">
+<title>AgentPass - mock Turnstile checkbox</title>
+<!--
+  Local pointer-test fixture. It reproduces the LAYOUT characteristics of the
+  2Captcha Cloudflare Turnstile demo widget (300 x 65 card, 28 x 28 checkbox at
+  the left, label, brand block on the right, rendered inside an iframe) so that
+  pointer geometry can be exercised safely. It is not Cloudflare Turnstile, it
+  never loads third-party content, and it must stay local.
+
+  Query parameters (parent document):
+    position=center|top-left|top-right|bottom-right|custom|offscreen
+    pad=<px>          tall spacer above the widget (forces scrolling)
+    tail=<px>         document height after the widget
+    x=<px> y=<px>     coordinates for position=custom
+    occluded=1        transparent overlay above the widget (failure case)
+    widget-scale=<n>  CSS scale on the widget slot (scaled layout case)
+    scroll-y=<px>     scroll the document after load
+
+  The widget itself is served in embed=1 mode inside the iframe.
+-->
+<script>
+  (function () {
+    const params = new URLSearchParams(location.search);
+    window.__mockParams = params;
+    document.documentElement.dataset.embed = params.get("embed") === "1" ? "1" : "";
+  })();
+</script>
+<style>
+  :root {
+    --page-bg: #f4f5f7;
+    --ink: #232323;
+    --muted: #6b7280;
+    --accent: #f6821f;
+    --ok: #1a7f37;
+    --checkbox: 28px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; background: var(--page-bg); color: var(--ink);
+    font: 14px/1.4 Arial, Helvetica, sans-serif;
+  }
+  :root:not([data-embed="1"]) .embed-only,
+  :root[data-embed="1"] .page-only { display: none !important; }
+
+  /* Parent page ------------------------------------------------------- */
+  #note {
+    position: fixed; left: 12px; bottom: 8px; z-index: 2; max-width: 380px;
+    font-size: 11px; color: #8a8f98;
+  }
+  #stage {
+    position: relative; min-height: 100vh; padding: 24px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #slot { width: 300px; height: 65px; }
+  #widget-frame { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+  body[data-position="top-left"] #stage { align-items: flex-start; justify-content: flex-start; }
+  body[data-position="top-right"] #stage { align-items: flex-start; justify-content: flex-end; }
+  body[data-position="bottom-right"] #stage { align-items: flex-end; justify-content: flex-end; }
+  body[data-position="custom"] #stage,
+  body[data-position="offscreen"] #stage { display: block; min-height: 0; padding: 0; }
+  body[data-position="custom"] #slot,
+  body[data-position="offscreen"] #slot { position: absolute; }
+  body[data-position="offscreen"] #slot { left: -900px; top: -900px; }
+  #overlay {
+    display: none; position: fixed; inset: 0; z-index: 10;
+    background: rgba(244, 245, 247, 0.01);
+  }
+
+  /* Mock widget (embed=1) -------------------------------------------- */
+  body[data-embed="1"] { background: transparent; min-height: 0; }
+  .widget {
+    width: 300px; height: 65px; padding: 0 14px;
+    display: flex; align-items: center; gap: 12px;
+    background: #fff; border: 1px solid #e0e0e0; border-radius: 4px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+    cursor: pointer; user-select: none; -webkit-user-select: none;
+  }
+  .checkbox {
+    width: var(--checkbox); height: var(--checkbox); flex: 0 0 var(--checkbox);
+    display: grid; place-items: center;
+    background: #fafafa; border: 1px solid #d0d0d0; border-radius: 2px;
+    transition: border-color 120ms ease, background 120ms ease;
+  }
+  .checkbox .check {
+    width: 19px; height: 19px; fill: none; stroke: var(--accent);
+    stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+    opacity: 0; transform: scale(0.6);
+    transition: opacity 120ms ease, transform 120ms ease;
+  }
+  .widget[data-state="checked"] .checkbox { border-color: var(--accent); background: #fff; }
+  .widget[data-state="checked"] .check { opacity: 1; transform: scale(1); }
+  .checkbox:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
+  .label { font-size: 14px; color: var(--ink); }
+  .widget[data-state="checked"] .label { color: var(--ok); }
+  .brand { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+  .logo { width: 40px; height: 16px; }
+  .brand-name { font-size: 8px; letter-spacing: 0.02em; color: #9aa0a6; }
+  .brand-links { font-size: 7px; color: #b0b6bd; }
+</style>
+</head>
+<body>
+<p id="note" class="page-only">
+  Local mock of the Turnstile widget layout for pointer testing - not Cloudflare,
+  no third-party requests. Served by tests/test_responsive_pointer.py.
+</p>
+
+<main id="stage" class="page-only">
+  <div id="top-spacer" aria-hidden="true"></div>
+  <div id="slot"></div>
+</main>
+<div id="tail-spacer" class="page-only" aria-hidden="true"></div>
+<div id="overlay" class="page-only" aria-hidden="true"></div>
+
+<!-- The widget document, shown only in embed=1 mode. -->
+<div class="widget embed-only" id="mock-widget" data-mock-widget data-state="unchecked">
+  <span class="checkbox" id="mock-checkbox" role="checkbox" aria-checked="false"
+        aria-label="Verify you are human" tabindex="0" data-mock-target>
+    <svg class="check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M4.5 12.6l4.7 4.7L19.6 6.6"></path>
+    </svg>
+  </span>
+  <span class="label" id="mock-label" role="status" aria-live="polite">Verify you are human</span>
+  <span class="brand" aria-hidden="true">
+    <svg class="logo" viewBox="0 0 40 16" focusable="false">
+      <path d="M11 3.2a4.2 4.2 0 0 1 4 2.9 3 3 0 0 1 1 5.8H6.4a3.2 3.2 0 0 1-.3-6.4A4.2 4.2 0 0 1 11 3.2Z"
+            fill="#f6821f"></path>
+      <path d="M21 6.5h15M21 9.8h11" stroke="#c9ced6" stroke-width="1.6" stroke-linecap="round"></path>
+    </svg>
+    <span class="brand-name">Cloudflare</span>
+    <span class="brand-links">Privacy - Terms</span>
+  </span>
+</div>
+
+<script>
+  (function () {
+    if (document.documentElement.dataset.embed !== "1") return;
+
+    const widget = document.getElementById("mock-widget");
+    const checkbox = document.getElementById("mock-checkbox");
+    const label = document.getElementById("mock-label");
+    const events = [];
+    let clicks = 0;
+
+    function post(payload) {
+      payload.source = "mock-turnstile";
+      if (window.parent !== window) window.parent.postMessage(payload, "*");
+    }
+
+    function record(kind, event) {
+      const item = {
+        kind,
+        x: Math.round(event.clientX * 100) / 100,
+        y: Math.round(event.clientY * 100) / 100,
+        target: event.target && event.target.id ? event.target.id : null,
+      };
+      events.push(item);
+      if (events.length > 500) events.shift();
+      post(item);
+    }
+
+    function toggle() {
+      const checked = widget.dataset.state !== "checked";
+      widget.dataset.state = checked ? "checked" : "unchecked";
+      checkbox.setAttribute("aria-checked", checked ? "true" : "false");
+      label.textContent = checked ? "Success!" : "Verify you are human";
+      clicks += 1;
+      widget.dataset.clicks = String(clicks);
+      post({ kind: "change", state: widget.dataset.state, clicks });
+    }
+
+    document.addEventListener("pointermove", (event) => record("move", event), { passive: true });
+    document.addEventListener("pointerdown", (event) => record("down", event));
+    widget.addEventListener("click", toggle);
+    checkbox.addEventListener("keydown", (event) => {
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        toggle();
+      }
+    });
+
+    window.__mockWidget = {
+      get state() { return widget.dataset.state; },
+      get clicks() { return clicks; },
+      get events() { return events; },
+    };
+  })();
+</script>
+
+<script>
+  (function () {
+    if (document.documentElement.dataset.embed === "1") return;
+
+    const params = window.__mockParams;
+    const position = params.get("position") || "center";
+    document.body.dataset.position = position;
+
+    const slot = document.getElementById("slot");
+    const frame = document.createElement("iframe");
+    frame.id = "widget-frame";
+    frame.name = "mock-widget";
+    frame.title = "Mock verification widget";
+    frame.src = "?embed=1";
+    frame.style.display = "block";
+    frame.style.width = "100%";
+    frame.style.height = "100%";
+    frame.style.border = "0";
+    frame.style.background = "transparent";
+    slot.appendChild(frame);
+
+    const topSpacer = document.getElementById("top-spacer");
+    const tailSpacer = document.getElementById("tail-spacer");
+    topSpacer.style.height = Math.max(0, Number(params.get("pad") || "0")) + "px";
+    tailSpacer.style.height = Math.max(0, Number(params.get("tail") || "1200")) + "px";
+
+    if (position === "custom") {
+      slot.style.left = Math.max(0, Number(params.get("x") || "120")) + "px";
+      slot.style.top = Math.max(0, Number(params.get("y") || "90")) + "px";
+    }
+
+    const scale = Number(params.get("widget-scale") || "0");
+    if (scale > 0) {
+      slot.style.transformOrigin = "top left";
+      slot.style.transform = "scale(" + scale + ")";
+    }
+
+    if (params.get("occluded") === "1") {
+      document.getElementById("overlay").style.display = "block";
+    }
+
+    const mock = {
+      pointerdowns: [],
+      samples: [],
+      moves: 0,
+      widgetState: "false",
+      lastEvent: null,
+    };
+
+    function pushSample(x, y, source) {
+      mock.moves += 1;
+      mock.lastEvent = { x, y, source };
+      if (mock.samples.length < 600) {
+        mock.samples.push({
+          x: Math.round(x * 100) / 100,
+          y: Math.round(y * 100) / 100,
+          source,
+        });
+      }
+    }
+
+    document.addEventListener("pointermove", (event) => {
+      pushSample(event.clientX, event.clientY, "page");
+    }, { passive: true });
+
+    document.addEventListener("pointerdown", (event) => {
+      mock.pointerdowns.push({
+        x: event.clientX,
+        y: event.clientY,
+        target: event.target && (event.target.id || event.target.tagName) || null,
+        source: "page",
+      });
+    });
+
+    window.addEventListener("message", (event) => {
+      const data = event.data;
+      if (!data || data.source !== "mock-turnstile") return;
+      if (data.kind === "move") {
+        pushSample(data.x, data.y, "widget");
+      } else if (data.kind === "down") {
+        mock.pointerdowns.push({ x: data.x, y: data.y, target: data.target, source: "widget" });
+      } else if (data.kind === "change") {
+        mock.widgetState = data.state;
+      }
+    });
+
+    window.__agentpassMock = mock;
+    window.scrollTo(0, Math.max(0, Number(params.get("scroll-y") || "0")));
+  })();
+</script>
+
+</body>
+</html>

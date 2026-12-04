@@ -1,0 +1,1 @@
+"""Unit tests for the shared captcha components; no browser or network required."""
