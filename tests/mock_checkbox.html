@@ -5,24 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="agentpass-local-demo" content="enabled">
 <title>AgentPass - mock Turnstile checkbox</title>
-<!--
-  Local pointer-test fixture. It reproduces the LAYOUT characteristics of the
-  2Captcha Cloudflare Turnstile demo widget (300 x 65 card, 28 x 28 checkbox at
-  the left, label, brand block on the right, rendered inside an iframe) so that
-  pointer geometry can be exercised safely. It is not Cloudflare Turnstile, it
-  never loads third-party content, and it must stay local.
 
-  Query parameters (parent document):
-    position=center|top-left|top-right|bottom-right|custom|offscreen
-    pad=<px>          tall spacer above the widget (forces scrolling)
-    tail=<px>         document height after the widget
-    x=<px> y=<px>     coordinates for position=custom
-    occluded=1        transparent overlay above the widget (failure case)
-    widget-scale=<n>  CSS scale on the widget slot (scaled layout case)
-    scroll-y=<px>     scroll the document after load
-
-  The widget itself is served in embed=1 mode inside the iframe.
--->
 <script>
   (function () {
     const params = new URLSearchParams(location.search);
@@ -48,7 +31,7 @@
   :root:not([data-embed="1"]) .embed-only,
   :root[data-embed="1"] .page-only { display: none !important; }
 
-  /* Parent page ------------------------------------------------------- */
+  
   #note {
     position: fixed; left: 12px; bottom: 8px; z-index: 2; max-width: 380px;
     font-size: 11px; color: #8a8f98;
@@ -72,7 +55,7 @@
     background: rgba(244, 245, 247, 0.01);
   }
 
-  /* Mock widget (embed=1) -------------------------------------------- */
+  
   body[data-embed="1"] { background: transparent; min-height: 0; overflow: hidden; }
   .widget {
     width: 300px; height: 65px; padding: 0 14px;
@@ -117,7 +100,7 @@
 <div id="tail-spacer" class="page-only" aria-hidden="true"></div>
 <div id="overlay" class="page-only" aria-hidden="true"></div>
 
-<!-- The widget document, shown only in embed=1 mode. -->
+
 <div class="widget embed-only" id="mock-widget" data-mock-widget data-state="unchecked">
   <span class="checkbox" id="mock-checkbox" role="checkbox" aria-checked="false"
         aria-label="Verify you are human" tabindex="0" data-mock-target>

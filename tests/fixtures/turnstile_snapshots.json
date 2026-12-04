@@ -1,0 +1,170 @@
+{
+  "loading_no_frame": {
+    "sitekey": "3x00000000000000000000FF",
+    "frame_url": null,
+    "frame_title": null,
+    "frame_text": null,
+    "frame_nodes": null,
+    "frame_error": null,
+    "widget": {
+      "tag": "div",
+      "id": "cf-turnstile",
+      "classes": "cf-turnstile",
+      "box": [
+        346,
+        348,
+        646,
+        413
+      ],
+      "display": "block",
+      "visibility": "visible",
+      "opacity": "1",
+      "rendered": true
+    },
+    "inner_elements": 0,
+    "response_present": false,
+    "frame_present": false
+  },
+  "loading_spinner": {
+    "sitekey": "3x00000000000000000000FF",
+    "frame_url": "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/turnstile/f/av0/rch/5ug10/3x00000000000000000000FF/auto/fbE/new/normal?lang=auto",
+    "frame_title": "Checking your Browser…",
+    "frame_text": "",
+    "frame_nodes": 11,
+    "frame_error": null,
+    "widget": {
+      "tag": "div",
+      "id": "cf-turnstile",
+      "classes": "cf-turnstile",
+      "box": [
+        346,
+        348,
+        646,
+        413
+      ],
+      "display": "block",
+      "visibility": "visible",
+      "opacity": "1",
+      "rendered": true
+    },
+    "inner_elements": 2,
+    "response_present": false,
+    "frame_present": true
+  },
+  "loaded": {
+    "sitekey": "3x00000000000000000000FF",
+    "frame_url": "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/turnstile/f/av0/rch/5ug10/3x00000000000000000000FF/auto/fbE/new/normal?lang=auto",
+    "frame_title": "Widget containing a Cloudflare security challenge",
+    "frame_text": "Verify you are human\nCloudflare\nPrivacy • Terms",
+    "frame_nodes": 42,
+    "frame_error": null,
+    "widget": {
+      "tag": "div",
+      "id": "cf-turnstile",
+      "classes": "cf-turnstile",
+      "box": [
+        346,
+        348,
+        646,
+        413
+      ],
+      "display": "block",
+      "visibility": "visible",
+      "opacity": "1",
+      "rendered": true
+    },
+    "inner_elements": 3,
+    "response_present": false,
+    "frame_present": true
+  },
+  "widget_error": {
+    "sitekey": "3x00000000000000000000FF",
+    "frame_url": "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/turnstile/f/av0/rch/5ug10/3x00000000000000000000FF/auto/fbE/new/normal?lang=auto",
+    "frame_title": "Turnstile",
+    "frame_text": "Verification failed. Please try again.",
+    "frame_nodes": 18,
+    "frame_error": null,
+    "widget": {
+      "tag": "div",
+      "id": "cf-turnstile",
+      "classes": "cf-turnstile",
+      "box": [
+        346,
+        348,
+        646,
+        413
+      ],
+      "display": "block",
+      "visibility": "visible",
+      "opacity": "1",
+      "rendered": true
+    },
+    "inner_elements": 2,
+    "response_present": false,
+    "frame_present": true
+  },
+  "unavailable": {
+    "sitekey": "3x00000000000000000000FF",
+    "frame_url": "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/turnstile/f/av0/rch/5ug10/3x00000000000000000000FF/auto/fbE/new/normal?lang=auto",
+    "frame_title": null,
+    "frame_text": null,
+    "frame_nodes": null,
+    "frame_error": "Error",
+    "widget": {
+      "tag": "div",
+      "id": "cf-turnstile",
+      "classes": "cf-turnstile",
+      "box": [
+        346,
+        348,
+        646,
+        413
+      ],
+      "display": "block",
+      "visibility": "visible",
+      "opacity": "1",
+      "rendered": true
+    },
+    "inner_elements": 2,
+    "response_present": false,
+    "frame_present": true
+  },
+  "absent": {
+    "sitekey": null,
+    "frame_url": null,
+    "frame_title": null,
+    "frame_text": null,
+    "frame_nodes": null,
+    "frame_error": null,
+    "widget": null,
+    "inner_elements": 0,
+    "response_present": false,
+    "frame_present": false
+  },
+  "hidden_widget": {
+    "sitekey": "3x00000000000000000000FF",
+    "frame_url": null,
+    "frame_title": null,
+    "frame_text": null,
+    "frame_nodes": null,
+    "frame_error": null,
+    "widget": {
+      "tag": "div",
+      "id": "cf-turnstile",
+      "classes": "cf-turnstile",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "display": "none",
+      "visibility": "hidden",
+      "opacity": "0",
+      "rendered": false
+    },
+    "inner_elements": 0,
+    "response_present": false,
+    "frame_present": false
+  }
+}

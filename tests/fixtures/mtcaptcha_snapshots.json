@@ -21,6 +21,17 @@
     "feedback": "loading new captcha.",
     "src": null
   },
+  "placeholder": {
+    "iframe": true,
+    "has_main": true,
+    "image_src": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ",
+    "input_visible": false,
+    "token": "",
+    "error_visible": false,
+    "error_text": null,
+    "feedback": null,
+    "src": null
+  },
   "challenge": {
     "iframe": true,
     "has_main": true,

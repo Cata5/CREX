@@ -51,7 +51,7 @@ WIDGET_SELECTOR = "iframe[name=mock-widget]"
 WIDGET_FRAME_NAME = "mock-widget"
 TIMEOUT_MS = 10000
 
-# The five resolutions called out by the brief, plus a few extra shapes.
+
 RESOLUTIONS = [(1280, 720), (1366, 768), (1920, 1080), (2560, 1440), (1024, 768)]
 EXTRA_VIEWPORTS = [(800, 600), (1440, 900), (1680, 1050)]
 ZOOM_LEVELS = [1.0, 1.25, 1.5, 1.75]
@@ -95,7 +95,7 @@ class PointerSuite:
         self.headed = headed
         self.started = perf_counter()
 
-    # -- fixture plumbing --------------------------------------------------
+    
 
     def url(self, position: str = "center", params: dict | None = None) -> str:
         query = {"position": position, **(params or {})}
@@ -137,7 +137,7 @@ class PointerSuite:
     def controller(self, page, *, seed: int = 7, **kwargs) -> PointerController:
         return PointerController(page, rng=Random(seed), **kwargs)
 
-    # -- observations ------------------------------------------------------
+    
 
     def interact(self, page, *, scenario: str, label: str,
                  expected_state: str = "true",
@@ -260,7 +260,7 @@ class PointerSuite:
         if latency is not None:
             line += " %8.1f ms" % latency
         print(line)
-    # -- scenarios ---------------------------------------------------------
+    
 
     def run(self, filter_text: str | None = None) -> None:
         scenarios = [
@@ -586,7 +586,7 @@ class PointerSuite:
             self.finish(record, problems)
         finally:
             context.close()
-    # -- reporting ---------------------------------------------------------
+    
 
     def scenario_stats(self) -> list[dict]:
         stats: dict[str, dict] = {}

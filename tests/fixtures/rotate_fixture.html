@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotation fixture</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1220; color: #94a3b8; font: 15px/1.5 system-ui, sans-serif; }
+  #spacer { height: 420px; display: grid; place-items: center; color: #475569; }
+  #challenge { max-width: 620px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { margin: 0 0 4px; font-size: 22px; color: #cbd5e1; }
+  p { margin: 0 0 18px; }
+  canvas { display: block; width: 420px; height: 420px; max-width: 100%; background: #111827; border: 1px solid #1f2937; border-radius: 12px; }
+  .controls { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  input[type="range"] { width: min(320px, 100%); accent-color: #38bdf8; }
+  button { padding: 9px 18px; border: 1px solid #334155; border-radius: 8px; background: #1e293b; color: #e2e8f0; font: inherit; cursor: pointer; }
+  button:hover { background: #334155; }
+  #status { margin-top: 16px; min-height: 24px; font-weight: 600; }
+  #status[data-state="success"] { color: #4ade80; }
+  #status[data-state="failure"] { color: #f87171; }
+</style>
+</head>
+<body>
+  <div id="spacer">Scroll down to the rotation challenge</div>
+  <main id="challenge">
+    <h1>Rotate the arrow upright</h1>
+    <p>Set the correction, then verify. The fixture scores the result locally.</p>
+    <canvas id="arrow" width="420" height="420"></canvas>
+    <div class="controls">
+      <label for="rotation">Correction (degrees)</label>
+      <input id="rotation" type="range" min="-180" max="180" step="1" value="0">
+      <output id="rotation-value">0</output>
+      <button id="verify" type="button">Verify</button>
+    </div>
+    <p id="status" data-state="pending">pending</p>
+  </main>
+<script>
+  const params = new URLSearchParams(location.search);
+  const initial = Number.parseFloat(params.get("angle") || "0") || 0;
+  const canvas = document.querySelector("#arrow");
+  const ctx = canvas.getContext("2d");
+  const slider = document.querySelector("#rotation");
+  const readout = document.querySelector("#rotation-value");
+  const status = document.querySelector("#status");
+  const size = canvas.width;
+
+  function draw(angle) {
+    ctx.clearRect(0, 0, size, size);
+    ctx.save();
+    ctx.translate(size / 2, size / 2);
+    ctx.rotate(angle * Math.PI / 180);
+    ctx.beginPath();
+    ctx.moveTo(0, -150);
+    ctx.lineTo(78, 118);
+    ctx.lineTo(-78, 118);
+    ctx.closePath();
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  slider.addEventListener("input", () => { readout.textContent = slider.value; });
+  document.querySelector("#verify").addEventListener("click", () => {
+    const proposed = Number.parseFloat(slider.value) || 0;
+    const final = ((initial + proposed) % 360 + 360) % 360;
+    const error = Math.min(final, 360 - final);
+    const passed = error <= 7;
+    status.dataset.state = passed ? "success" : "failure";
+    status.textContent = passed
+      ? `success: arrow upright (residual ${error.toFixed(1)} deg)`
+      : `failure: residual ${error.toFixed(1)} deg`;
+  });
+
+  draw(initial);
+</script>
+</body>
+</html>
