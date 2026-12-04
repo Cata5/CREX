@@ -853,7 +853,7 @@ def prepare_artifact_dir(root: Path, slug: str) -> Path:
 def summarize(observations: Sequence[dict]) -> dict:
     """Aggregate a run: pass rate plus latency and movement statistics."""
     total = len(observations)
-    passed = sum(1 for record in observations if record.get("verified"))
+    passed = sum(1 for record in observations if record.get("passed", record.get("verified")))
     latencies = [record["latency_ms"] for record in observations
                  if record.get("latency_ms") is not None]
     moves = [record["move_ms"] for record in observations if record.get("move_ms")]

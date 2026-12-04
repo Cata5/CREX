@@ -131,6 +131,15 @@ class OrchestratorWiringTests(unittest.TestCase):
         self.assertEqual(decision.route.category, "ocr_text")
         self.assertEqual(decision.prediction.answer, "ABC123")
 
+    def test_ocr_route_without_image_falls_back_to_text(self) -> None:
+        routed = captcha_orchestrator.Route("ocr_text", "ocr", 0.9, "fixture", 1.0)
+        with mock.patch.object(captcha_orchestrator, "route", return_value=routed), \
+             mock.patch.object(captcha_orchestrator, "chat",
+                               return_value='{"answer": "Friday", "confidence": 0.9}'):
+            decision = captcha_orchestrator.solve("If tomorrow is Saturday, what day is today?")
+        self.assertEqual(decision.route.category, "text_question")
+        self.assertEqual(decision.prediction.answer, "Friday")
+
     def test_fallback_route_catches_mtcaptcha_instruction(self) -> None:
         routed = captcha_orchestrator._fallback_route(
             "Read the text shown in the captcha image. Widget hint: enter text from captcha"

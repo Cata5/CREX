@@ -73,7 +73,7 @@
   }
 
   /* Mock widget (embed=1) -------------------------------------------- */
-  body[data-embed="1"] { background: transparent; min-height: 0; }
+  body[data-embed="1"] { background: transparent; min-height: 0; overflow: hidden; }
   .widget {
     width: 300px; height: 65px; padding: 0 14px;
     display: flex; align-items: center; gap: 12px;
@@ -147,17 +147,27 @@
     const events = [];
     let clicks = 0;
 
+    const scale = Number(window.__mockParams.get("scale") || "0");
+    if (scale > 0) document.body.style.zoom = String(scale);
+
     function post(payload) {
       payload.source = "mock-turnstile";
       if (window.parent !== window) window.parent.postMessage(payload, "*");
     }
 
     function record(kind, event) {
+      const host = window.frameElement
+        ? window.frameElement.getBoundingClientRect()
+        : { left: 0, top: 0 };
       const item = {
         kind,
-        x: Math.round(event.clientX * 100) / 100,
-        y: Math.round(event.clientY * 100) / 100,
-        target: event.target && event.target.id ? event.target.id : null,
+        x: Math.round((event.clientX + host.left) * 100) / 100,
+        y: Math.round((event.clientY + host.top) * 100) / 100,
+        target: (() => {
+          let node = event.target;
+          while (node && node.nodeType === 1 && !node.id) node = node.parentElement;
+          return node && node.id ? node.id : null;
+        })(),
       };
       events.push(item);
       if (events.length > 500) events.shift();
@@ -201,11 +211,12 @@
     document.body.dataset.position = position;
 
     const slot = document.getElementById("slot");
+    const scale = Number(params.get("widget-scale") || "0");
     const frame = document.createElement("iframe");
     frame.id = "widget-frame";
     frame.name = "mock-widget";
     frame.title = "Mock verification widget";
-    frame.src = "?embed=1";
+    frame.src = "?embed=1" + (scale > 0 ? "&scale=" + scale : "");
     frame.style.display = "block";
     frame.style.width = "100%";
     frame.style.height = "100%";
@@ -223,12 +234,6 @@
       slot.style.top = Math.max(0, Number(params.get("y") || "90")) + "px";
     }
 
-    const scale = Number(params.get("widget-scale") || "0");
-    if (scale > 0) {
-      slot.style.transformOrigin = "top left";
-      slot.style.transform = "scale(" + scale + ")";
-    }
-
     if (params.get("occluded") === "1") {
       document.getElementById("overlay").style.display = "block";
     }
@@ -238,6 +243,7 @@
       samples: [],
       moves: 0,
       widgetState: "false",
+      clicks: 0,
       lastEvent: null,
     };
 
@@ -275,6 +281,7 @@
         mock.pointerdowns.push({ x: data.x, y: data.y, target: data.target, source: "widget" });
       } else if (data.kind === "change") {
         mock.widgetState = data.state;
+        mock.clicks = data.clicks || 0;
       }
     });
 

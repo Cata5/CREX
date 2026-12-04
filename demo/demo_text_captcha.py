@@ -163,7 +163,9 @@ def run(rounds: int = 1, headed: bool = True, hold_seconds: float = 4.0) -> dict
                 error: str | None = None
                 try:
                     challenge = demo.challenge(f"{index:02d}_challenge.png")
-                    decision: Decision = solve(challenge.instruction, challenge.image_png)
+                    # The screenshot is an artifact only: a text question is answered
+                    # from its wording, so no image is handed to the experts.
+                    decision: Decision = solve(challenge.instruction)
                     if decision.prediction is None:
                         error = decision.error
                     else:

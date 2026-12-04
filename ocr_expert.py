@@ -275,7 +275,6 @@ def read_consensus(images: Sequence[bytes], name: str = "paddleocr") -> OCRResul
     """Run one pretrained engine over several renderings of the same challenge and
     return the majority text. This is still a single model: the extra calls merely
     de-bias low-contrast pixels, so nothing is trained and no second OCR is added."""
-    from collections import Counter
     import re
 
     results: list[OCRResult] = []

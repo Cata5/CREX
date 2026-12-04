@@ -236,6 +236,7 @@ class PointerSuite:
         return problems
 
     def finish(self, record: dict, problems: list[str], page=None) -> None:
+        record["passed"] = not problems
         if problems:
             record["verified"] = False
             record["failures"] = problems
@@ -253,7 +254,7 @@ class PointerSuite:
                 record["screenshot"] = name
         self.records.append(record)
         append_observation(self.log_path, record)
-        mark = "ok  " if record.get("verified") else "FAIL"
+        mark = "ok  " if record.get("passed") else "FAIL"
         latency = record.get("latency_ms")
         line = "  [%s] %-22s %-24s" % (mark, record.get("scenario"), record.get("label"))
         if latency is not None:
@@ -471,6 +472,7 @@ class PointerSuite:
                 samples: window.__agentpassMock.samples,
                 down: window.__agentpassMock.pointerdowns,
                 state: window.__agentpassMock.widgetState,
+                clicks: window.__agentpassMock.clicks,
             })""")
             moves = data.get("moves") or 0
             samples = data.get("samples") or []
@@ -486,6 +488,9 @@ class PointerSuite:
                 problems.append("the page saw a %.1f px pointer jump" % worst)
             if data.get("state") != "checked":
                 problems.append("the page did not observe the checked state")
+            if data.get("clicks") != 1:
+                problems.append("the widget toggled %s times, expected exactly once"
+                                % (data.get("clicks"),))
             down = data.get("down") or []
             if not down:
                 problems.append("the page saw no pointerdown")
@@ -590,7 +595,7 @@ class PointerSuite:
             bucket = stats.setdefault(name, {"scenario": name, "total": 0, "passed": 0,
                                              "latencies": []})
             bucket["total"] += 1
-            if record.get("verified"):
+            if record.get("passed", record.get("verified")):
                 bucket["passed"] += 1
             if isinstance(record.get("latency_ms"), (int, float)):
                 bucket["latencies"].append(record["latency_ms"])

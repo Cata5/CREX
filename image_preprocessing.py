@@ -7,7 +7,6 @@ runs a model, so it is safe to use from browser adapters and from pytest/unittes
 """
 
 from io import BytesIO
-from typing import Sequence
 
 from PIL import Image, ImageOps
 
@@ -26,6 +25,7 @@ def ocr_variants(image_png: bytes, scale: int = 2) -> list[tuple[str, bytes]]:
     low-contrast or colour-clipped challenge images. The first item is the primary."""
     with Image.open(BytesIO(image_png)) as image:
         rgb = image.convert("RGB")
+    rgb.info.pop("transparency", None)
     gray = rgb.convert("L")
     red, green, blue = rgb.split()
     value = rgb.convert("HSV").split()[2]

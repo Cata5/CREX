@@ -208,6 +208,16 @@ def solve(instruction: str, image_png: bytes | None = None,
     the OCR expert for majority voting. Other experts ignore it.
     """
     routed = route(instruction)
+    if image_png is None and routed.category == "ocr_text":
+        # OCR cannot run without pixels; keep a text-worded challenge answerable
+        # instead of failing on a router mistake.
+        routed = Route(
+            "text_question",
+            ROUTES["text_question"],
+            routed.confidence,
+            f"{routed.reason} (no image supplied; ocr route overridden to text_question)",
+            routed.latency_ms,
+        )
     if image_png is not None and routed.category == "text_question":
         # A challenge image means the answer is visual: never let a text-only route
         # answer in prose when the adapter has already captured the picture.

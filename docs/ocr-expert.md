@@ -43,6 +43,23 @@ An instruction such as "Please read the characters shown in this image" is route
 `ocr_text` and answered by the OCR expert without any training cost. If the router
 reply is unusable, a deterministic regex fallback maps the same categories.
 
+Two deterministic guards keep the weak 1.7B router honest: an `ocr_text` route with no
+image is overridden to `text_question` (OCR cannot run without pixels), and a
+`text_question` route with an image is overridden to `ocr_text` (a text-only expert
+cannot read a picture).
+
+## Multi-variant consensus
+
+MTCaptcha paints coloured blobs over its characters, so one rendering is not always
+enough. `image_preprocessing.ocr_variants()` renders five cheap views (gray, RGB, red
+channel, value channel, autocontrast) at 2x, and `ocr_expert.read_consensus()` runs
+the same pretrained engine over all of them, returning the majority text with mean
+confidence and summed latency. It is still one OCR model, not an ensemble of trained
+experts; the extra calls only de-bias low-contrast pixels. The original Normal Captcha
+demo keeps using a single image, while `demo/mtcaptcha_demo.py` passes the variants.
+The helper also normalises GIF/JPEG to RGB PNG (`to_png`), because MTCaptcha ships a
+GIF inside its iframe.
+
 ## Live page demo
 
 `demo/demo_ocr_captcha.py` is the zero-argument, visible end-to-end loop against

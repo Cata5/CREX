@@ -12,7 +12,6 @@ is accepted. The adapter never automates a live third-party challenge on another
 import base64
 from dataclasses import dataclass, field
 import hashlib
-from pathlib import Path
 from time import perf_counter
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -326,12 +325,3 @@ class MtcaptchaAdapter:
             raise MtcaptchaError(f"Could not load a new challenge ({widget.state!r}).")
         return widget
 
-
-def artifact_name(index: int, widget: Widget) -> str:
-    """Stable artifact stem for a challenge, independent of the demo runner."""
-    return f"{index:02d}_{widget.image_id or 'noimage'}.png"
-
-
-def ensure_directory(root: Path) -> Path:
-    root.mkdir(parents=True, exist_ok=True)
-    return root
