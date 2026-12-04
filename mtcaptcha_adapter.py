@@ -122,7 +122,7 @@ class MtcaptchaAdapter:
     def __init__(self, page) -> None:
         self.page = page
 
-    # -- page ---------------------------------------------------------------
+    
     def open(self) -> None:
         response = self.page.goto(DEMO_URL, wait_until="domcontentloaded")
         if response is None or not response.ok:
@@ -192,8 +192,8 @@ class MtcaptchaAdapter:
         input_visible = bool(input_box.count() and input_box.first.is_visible())
         visible = frame.locator(IMAGE_DIV)
         visible_style = (visible.get_attribute("style") or "") if visible.count() else ""
-        # While the widget is still loading it paints a placeholder with no
-        # background-image; the real challenge always sets one on the same div.
+        
+        
         image_ready = "background-image" in visible_style
         token = self.page.locator(TOKEN)
         token_value = token.input_value() if token.count() == 1 else ""
@@ -216,7 +216,7 @@ class MtcaptchaAdapter:
             "image_ready": image_ready,
         }
 
-    # -- states -------------------------------------------------------------
+    
     def detect(self, timeout_s: float = DETECT_TIMEOUT_S) -> Widget:
         deadline = perf_counter() + timeout_s
         last: dict[str, Any] | None = None
@@ -229,8 +229,8 @@ class MtcaptchaAdapter:
             seen_iframe = seen_iframe or snapshot["iframe"]
             state = classify(snapshot)
             if state == "loading" and snapshot.get("image_src"):
-                # Fallback for markup changes: once the same image has been on
-                # screen for two seconds, treat it as the loaded challenge.
+                
+                
                 if snapshot["image_src"] != stable_src:
                     stable_src, stable_since = snapshot["image_src"], perf_counter()
                 elif perf_counter() - stable_since >= 2.0:
@@ -275,13 +275,13 @@ class MtcaptchaAdapter:
                 return to_png(base64.b64decode(src.split(",", 1)[1]))
             except (ValueError, OSError):
                 pass
-        # Fallback: rasterise exactly what the browser paints.
+        
         visible = frame.locator(IMAGE_DIV)
         if not visible.count():
             raise MtcaptchaError("The challenge image is not present.")
         return to_png(visible.screenshot(animations="disabled"))
 
-    # -- actions ------------------------------------------------------------
+    
     def challenge(self) -> Widget:
         widget = self.detect()
         if widget.state != "challenge":
@@ -338,7 +338,7 @@ class MtcaptchaAdapter:
         if widget.state == "challenge" and widget.image_id != previous_image_id:
             return widget
         if widget.state == "challenge":
-            # The demo kept the same image: a reload always mints a new challenge.
+            
             self.page.reload(wait_until="domcontentloaded")
             widget = self.detect()
         if widget.state != "challenge":

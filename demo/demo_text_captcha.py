@@ -163,8 +163,8 @@ def run(rounds: int = 1, headed: bool = True, hold_seconds: float = 4.0) -> dict
                 error: str | None = None
                 try:
                     challenge = demo.challenge(f"{index:02d}_challenge.png")
-                    # The screenshot is an artifact only: a text question is answered
-                    # from its wording, so no image is handed to the experts.
+                    
+                    
                     decision: Decision = solve(challenge.instruction)
                     if decision.prediction is None:
                         error = decision.error
@@ -209,7 +209,7 @@ def run(rounds: int = 1, headed: bool = True, hold_seconds: float = 4.0) -> dict
                         error = f"{type(failure).__name__}: {failure}"
                         demo.open()
             if headed and hold_seconds:
-                # Leave the green success message on screen long enough to watch it.
+                
                 page.wait_for_timeout(hold_seconds * 1000)
         finally:
             browser.close()

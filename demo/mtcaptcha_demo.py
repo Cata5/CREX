@@ -130,7 +130,7 @@ def run(rounds: int = 1, headed: bool = True, hold_seconds: float = 4.0) -> dict
                     except (MtcaptchaError, PlaywrightError):
                         adapter.open()
             if headed and hold_seconds:
-                # Leave the success (or rejection) message on screen long enough to watch.
+                
                 page.wait_for_timeout(hold_seconds * 1000)
         finally:
             browser.close()

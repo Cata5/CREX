@@ -38,7 +38,15 @@ def _read_settings() -> tuple[str, str, str]:
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
 
-def chat(prompt: str, *, image_png: bytes | None = None, timeout: float = 120) -> str:
+def chat(prompt: str, *, image_png: bytes | None = None, timeout: float = 120,
+         max_tokens: int | None = None, thinking: bool = True) -> str:
+    """Send one prompt to Unsloth Studio.
+
+    `thinking=False` disables the model's reasoning channel. LFM3-VL otherwise emits
+    thousands of reasoning tokens before a short answer, which dominates latency
+    (~30-60 s versus ~1 s for a routing call).
+    `max_tokens` caps the reply for the same reason.
+    """
     base_url, model_id, api_key = _read_settings()
     if not api_key.isascii() or any(not 33 <= ord(char) <= 126 for char in api_key):
         raise BackendError("Set UNSLOTH_API_KEY to a valid Unsloth Studio API key.")
@@ -74,11 +82,16 @@ def chat(prompt: str, *, image_png: bytes | None = None, timeout: float = 120) -
     else:
         content = prompt
 
-    body = json.dumps({
+    payload = {
         "model": model_id,
         "messages": [{"role": "user", "content": content}],
         "stream": False,
-    }).encode("utf-8")
+    }
+    if max_tokens is not None:
+        payload["max_tokens"] = int(max_tokens)
+    if not thinking:
+        payload["chat_template_kwargs"] = {"enable_thinking": False}
+    body = json.dumps(payload).encode("utf-8")
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",

@@ -94,7 +94,7 @@ class OcrCaptchaDemo:
                     return response.body()
             except PlaywrightError:
                 pass
-        # Fallback: rasterize exactly what the browser shows.
+        
         return image.screenshot(animations="disabled")
 
     def challenge(self, filename: str) -> Challenge:
@@ -222,7 +222,7 @@ def run(rounds: int = 1, headed: bool = True, hold_seconds: float = 4.0) -> dict
                         error = f"{type(failure).__name__}: {failure}"
                         demo.open()
             if headed and hold_seconds:
-                # Leave the green success message on screen long enough to watch it.
+                
                 page.wait_for_timeout(hold_seconds * 1000)
         finally:
             browser.close()

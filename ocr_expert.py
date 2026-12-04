@@ -211,8 +211,8 @@ class TesseractEngine:
         started = perf_counter()
         path = self._workspace / f"{started:.6f}.png"
         path.write_bytes(image_png)
-        # Grayscale measurably beats raw colour on the local samples; keep the
-        # original when Pillow is unavailable so the baseline still runs.
+        
+        
         try:
             from PIL import Image
 

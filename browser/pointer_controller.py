@@ -92,7 +92,7 @@ class TargetOccluded(PointerError):
     """Another element is painted on top of the target centre."""
 
 
-# --------------------------------------------------------------------------- schema
+
 
 
 def _json_safe(value: Any) -> Any:
@@ -221,7 +221,7 @@ class PointerObservation:
         return _json_safe(asdict(self))
 
 
-# ------------------------------------------------------------------------- DOM reads
+
 
 
 VIEWPORT_JS = """() => ({
@@ -347,7 +347,7 @@ def toggle_state(state: str | None) -> str | None:
     return None
 
 
-# --------------------------------------------------------------------- the driver
+
 
 
 class PointerController:
@@ -397,7 +397,7 @@ class PointerController:
         self._rng = rng
         self._pointer: tuple[float, float] | None = None
 
-    # -- geometry ----------------------------------------------------------
+    
 
     def observe(self) -> ViewportMetrics:
         """Read window, visual viewport, zoom, DPR and scroll in one round trip."""
@@ -488,7 +488,7 @@ class PointerController:
             hit=hit,
         )
 
-    # -- planning ----------------------------------------------------------
+    
 
     def plan_movement(
         self,
@@ -558,7 +558,7 @@ class PointerController:
             seed=seed,
         )
 
-    # -- interaction -------------------------------------------------------
+    
 
     def move(self, plan: MovementPlan) -> float:
         """Dispatch every planned point, pacing the whole path to plan.duration_ms."""
@@ -571,7 +571,7 @@ class PointerController:
             if remaining > 0:
                 time.sleep(remaining)
         if total > 1:
-            # Let the final pointermove be delivered before the button goes down.
+            
             time.sleep(0.012)
         self._pointer = plan.end
         return round((time.perf_counter() - started) * 1000.0, 2)
@@ -627,7 +627,7 @@ class PointerController:
                 observation.plan = plan.as_dict()
                 move_ms += self.move(plan)
 
-                # The box may have moved while the pointer travelled; re-read it.
+                
                 try:
                     current = self.resolve(target, scroll=False)
                 except PointerError as error:
@@ -695,7 +695,7 @@ class PointerController:
             observation.latency_ms = _elapsed(started)
         return observation
 
-    # -- internals ---------------------------------------------------------
+    
 
     def _settled_box(self, target: Locator) -> tuple[float, float, float, float] | None:
         """Wait until two consecutive boxes agree, so we never aim at a moving box."""

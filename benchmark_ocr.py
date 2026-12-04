@@ -219,7 +219,7 @@ def benchmark(sample_count: int, seed: int, engines: list[str], directory: Path)
             continue
         report["engines"][name] = {"available": True}
 
-        current.read(datasets["synthetic"][0]["path"].read_bytes())  # load models before timing
+        current.read(datasets["synthetic"][0]["path"].read_bytes())  
         report["results"][name] = {}
         for dataset, samples in datasets.items():
             measurement = measure(current, samples)
@@ -261,8 +261,8 @@ def main() -> None:
         "results": {},
     }
 
-    # Live page first: the demo opens https://2captcha.com/demo/normal, reads the
-    # captcha through the routed OCR expert and types the text into the form.
+    
+    
     if not args.no_page:
         from demo import demo_ocr_captcha
 

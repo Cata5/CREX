@@ -12,8 +12,8 @@ import time
 
 
 os.environ.setdefault("OMP_NUM_THREADS", "2")
-# Paddle 3.x oneDNN hits an unsupported PIR attribute on some CPUs; the plain CPU
-# kernels are slower per call but start reliably and use less memory.
+
+
 os.environ.setdefault("FLAGS_use_mkldnn", "0")
 
 
@@ -42,7 +42,7 @@ def build_engine():
             text_recognition_model_name="en_PP-OCRv5_mobile_rec",
         )
     except TypeError:
-        # PaddleOCR 2.x keyword set.
+        
         return PaddleOCR(lang="en", use_angle_cls=False, show_log=False)
 
 
