@@ -8,6 +8,7 @@ from unittest import mock
 
 from PIL import Image
 
+import backend
 import captcha_orchestrator
 import image_preprocessing
 import ocr_expert
@@ -27,6 +28,7 @@ class ClassifyTests(unittest.TestCase):
         expected = {
             "absent": "absent",
             "loading": "loading",
+            "placeholder": "loading",
             "challenge": "challenge",
             "verified": "verified",
             "error": "error",
@@ -111,12 +113,13 @@ class OrchestratorWiringTests(unittest.TestCase):
     def test_ocr_route_uses_consensus_over_all_variants(self) -> None:
         routed = captcha_orchestrator.Route("ocr_text", "ocr", 0.9, "fixture", 1.0)
         result = ocr_expert.OCRResult("ABC123", 0.9, 2.0, "paddleocr")
-        with mock.patch.object(captcha_orchestrator, "route", return_value=routed), \
+        with mock.patch.object(captcha_orchestrator, "route", return_value=routed) as router, \
              mock.patch.object(captcha_orchestrator.ocr_expert, "read_consensus",
                                return_value=result) as consensus:
             decision = captcha_orchestrator.solve(
                 "Read the text shown in the captcha image", b"primary", [b"extra"]
             )
+        router.assert_called_once_with("Read the text shown in the captcha image", b"primary")
         consensus.assert_called_once_with([b"primary", b"extra"])
         self.assertEqual(decision.route.expert, "ocr")
         self.assertEqual(decision.prediction.answer, "ABC123")
@@ -146,6 +149,14 @@ class OrchestratorWiringTests(unittest.TestCase):
         )
         self.assertEqual(routed.category, "ocr_text")
         self.assertEqual(routed.expert, "ocr")
+
+
+class BackendImageTests(unittest.TestCase):
+    def test_empty_image_is_rejected_before_any_request(self) -> None:
+        settings = ("http://127.0.0.1:8888/v1", "LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M", "key")
+        with mock.patch.object(backend, "_read_settings", return_value=settings):
+            with self.assertRaises(ValueError):
+                backend.chat("prompt", image_png=b"")
 
 
 if __name__ == "__main__":

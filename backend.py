@@ -1,4 +1,5 @@
 import argparse
+import base64
 from http.client import HTTPConnection, HTTPException
 import json
 import os
@@ -34,7 +35,10 @@ def _read_settings() -> tuple[str, str, str]:
     return base_url.rstrip("/"), model_id, api_key
 
 
-def chat(prompt: str, *, timeout: float = 120) -> str:
+MAX_IMAGE_BYTES = 8 * 1024 * 1024
+
+
+def chat(prompt: str, *, image_png: bytes | None = None, timeout: float = 120) -> str:
     base_url, model_id, api_key = _read_settings()
     if not api_key.isascii() or any(not 33 <= ord(char) <= 126 for char in api_key):
         raise BackendError("Set UNSLOTH_API_KEY to a valid Unsloth Studio API key.")
@@ -52,9 +56,27 @@ def chat(prompt: str, *, timeout: float = 120) -> str:
     ):
         raise BackendError("UNSLOTH_BASE_URL must use http://127.0.0.1:<port>/v1.")
 
+    if image_png is not None:
+        if not image_png:
+            raise ValueError("The image must not be empty.")
+        if len(image_png) > MAX_IMAGE_BYTES:
+            raise ValueError("The image exceeds the 8 MiB limit.")
+        content: str | list[dict] = [
+            {"type": "text", "text": prompt},
+            {
+                "type": "image_url",
+                "image_url": {
+                    "url": "data:image/png;base64,"
+                    + base64.b64encode(image_png).decode("ascii")
+                },
+            },
+        ]
+    else:
+        content = prompt
+
     body = json.dumps({
         "model": model_id,
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": [{"role": "user", "content": content}],
         "stream": False,
     }).encode("utf-8")
     headers = {

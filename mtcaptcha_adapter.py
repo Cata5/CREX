@@ -105,7 +105,11 @@ def classify(snapshot: dict[str, Any]) -> str:
         return "verified"
     if snapshot.get("error_visible") and (snapshot.get("error_text") or "").strip():
         return "error"
-    if (snapshot.get("image_src") or "").strip() and snapshot.get("input_visible"):
+    if (
+        (snapshot.get("image_src") or "").strip()
+        and snapshot.get("input_visible")
+        and snapshot.get("image_ready", True)
+    ):
         return "challenge"
     if snapshot.get("has_main"):
         return "loading"
@@ -178,6 +182,7 @@ class MtcaptchaAdapter:
                 "error_text": None,
                 "feedback": None,
                 "src": None,
+                "image_ready": False,
             }
         frame = self._frame()
         main = frame.locator("#mtcap-main-1")
@@ -185,6 +190,11 @@ class MtcaptchaAdapter:
         image_src = image.get_attribute("src") if image.count() else None
         input_box = frame.locator(INPUT)
         input_visible = bool(input_box.count() and input_box.first.is_visible())
+        visible = frame.locator(IMAGE_DIV)
+        visible_style = (visible.get_attribute("style") or "") if visible.count() else ""
+        # While the widget is still loading it paints a placeholder with no
+        # background-image; the real challenge always sets one on the same div.
+        image_ready = "background-image" in visible_style
         token = self.page.locator(TOKEN)
         token_value = token.input_value() if token.count() == 1 else ""
         error = frame.locator(ERROR_MSG)
@@ -203,6 +213,7 @@ class MtcaptchaAdapter:
             "error_text": error_text,
             "feedback": self._message(frame),
             "src": self._iframe_src(),
+            "image_ready": image_ready,
         }
 
     # -- states -------------------------------------------------------------
@@ -211,10 +222,19 @@ class MtcaptchaAdapter:
         last: dict[str, Any] | None = None
         seen_iframe = False
         state = "absent"
+        stable_src: str | None = None
+        stable_since = 0.0
         while perf_counter() < deadline:
             snapshot = self.snapshot()
             seen_iframe = seen_iframe or snapshot["iframe"]
             state = classify(snapshot)
+            if state == "loading" and snapshot.get("image_src"):
+                # Fallback for markup changes: once the same image has been on
+                # screen for two seconds, treat it as the loaded challenge.
+                if snapshot["image_src"] != stable_src:
+                    stable_src, stable_since = snapshot["image_src"], perf_counter()
+                elif perf_counter() - stable_since >= 2.0:
+                    state = "challenge"
             if state in ("challenge", "verified", "error"):
                 return self._widget(state, snapshot)
             last = snapshot

@@ -28,8 +28,14 @@ ROUTES = {
 }
 
 ROUTER_PROMPT = """You are the LFM orchestrator for a captcha solving system.
-Classify the captcha from its instruction text, then choose the specialized expert
-that can answer it. This build runs LFM3-1.7B only, so no screenshot is attached.
+Classify the captcha from its instruction text and, when one is attached, from the
+challenge image, then choose the specialized expert that can answer it.
+
+Rules:
+- If the instruction asks to read characters, letters, a word or an expression shown
+  in an image, choose ocr_text even when it is phrased as "read the text".
+- When a challenge image is attached, use it only to confirm the category; the
+  specialist expert produces the answer.
 
 Categories and their experts:
 - text_question    -> direct_text (the question is written in text; no OCR needed)
@@ -113,10 +119,16 @@ def _fallback_route(instruction: str) -> Route:
     return Route(category, ROUTES[category], 0.0, "deterministic fallback", 0.0)
 
 
-def route(instruction: str) -> Route:
+def route(instruction: str, image_png: bytes | None = None) -> Route:
+    """Ask the local LFM model for a category and map it to its expert.
+
+    The configured model is LFM3-VL, so the challenge image is attached when the
+    caller has one; the image only grounds the category, the specialist still answers.
+    """
     started = perf_counter()
     try:
-        raw = chat(f"{ROUTER_PROMPT}\n\ninstruction: {instruction}", timeout=300)
+        raw = chat(f"{ROUTER_PROMPT}\n\ninstruction: {instruction}",
+                   image_png=image_png, timeout=300)
     except Exception as error:
         fallback = _fallback_route(instruction)
         return Route(fallback.category, fallback.expert, 0.0,
@@ -202,12 +214,12 @@ EXPERTS: dict[str, Callable[[str, bytes | None, list[bytes] | None], Prediction]
 
 def solve(instruction: str, image_png: bytes | None = None,
           image_variants: list[bytes] | None = None) -> Decision:
-    """Route on text only; the (optional) image is forwarded to the chosen expert.
+    """Route with the image; the (optional) image is forwarded to the chosen expert.
 
     `image_variants` carries additional renderings of the same image, used only by
     the OCR expert for majority voting. Other experts ignore it.
     """
-    routed = route(instruction)
+    routed = route(instruction, image_png)
     if image_png is None and routed.category == "ocr_text":
         # OCR cannot run without pixels; keep a text-worded challenge answerable
         # instead of failing on a router mistake.
